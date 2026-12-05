@@ -18,7 +18,7 @@ Summary:	A general purpose 3D CAD modeler
 Summary(pl.UTF-8):	Modeler CAD 3D ogólnego przeznaczenia
 Name:		FreeCAD
 Version:	26.3
-Release:	1
+Release:	2
 License:	LGPL v2
 Group:		Applications/Engineering
 Source0:	https://github.com/FreeCAD/FreeCAD/releases/download/%{version}/freecad_source_%{version}.tar.gz
@@ -73,6 +73,8 @@ BuildRequires:	libstdc++-devel >= 6:13.3
 BuildRequires:	med-devel
 # FreeCAD-netgen.patch uses Segment::EPGeomInfo() accessors, absent in 6.2.2404
 BuildRequires:	netgen-mesher-devel >= 6.2.2607
+# 6.2.2608 made mesh indices strong types; bundled NETGENPlugin does not build with them
+BuildRequires:	netgen-mesher-devel < 6.2.2608
 BuildRequires:	nlohmann-json-devel
 # not needed at the moment
 #BuildRequires:	opencv-devel
@@ -199,6 +201,8 @@ GUI instancji FreeCAD-a tak, jak innych widżetów Qt.
 	-DFREECAD_USE_EXTERNAL_JSON=ON \
 	-DFREECAD_USE_EXTERNAL_ZIPIOS=%{__ON_OFF system_zipios} \
 	-DFREECAD_USE_PCL=%{__ON_OFF pcl} \
+	-DPySide6_DIR=%{py3_sitedir}/PySide6/lib/cmake/PySide6 \
+	-DShiboken6_DIR=%{py3_sitedir}/shiboken6/lib/cmake/Shiboken6 \
 	-DPYCXX_INCLUDE_DIRS=%{py3_incdir} \
 	-DPYCXX_SOURCE_DIR=%{_datadir}/python%{py3_ver}/CXX \
 %if %{with system_smesh}
