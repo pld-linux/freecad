@@ -1,0 +1,12 @@
+# NCollection_Array1(size_t) takes the element count; pts.size()-1 left the last point written past the end
+--- a/src/Mod/ReverseEngineering/App/AppReverseEngineering.cpp
++++ b/src/Mod/ReverseEngineering/App/AppReverseEngineering.cpp
+@@ -405,7 +405,7 @@
+             }
+ 
+ #if OCC_VERSION_HEX >= 0x080000
+-            TColgp_Array1OfPnt clPoints(pts.size()-1);
++            TColgp_Array1OfPnt clPoints(pts.size());
+ #else
+             TColgp_Array1OfPnt clPoints(0, pts.size()-1);
+ #endif

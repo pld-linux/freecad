@@ -18,7 +18,7 @@ Summary:	A general purpose 3D CAD modeler
 Summary(pl.UTF-8):	Modeler CAD 3D ogólnego przeznaczenia
 Name:		FreeCAD
 Version:	26.3
-Release:	2
+Release:	3
 License:	LGPL v2
 Group:		Applications/Engineering
 Source0:	https://github.com/FreeCAD/FreeCAD/releases/download/%{version}/freecad_source_%{version}.tar.gz
@@ -31,6 +31,8 @@ Patch8:		tests-standalone-setup.patch
 Patch9:		fileinfo-mkdir-race.patch
 Patch10:	netgenplugin-endif.patch
 Patch11:	bim-ifcopenshell-feature-api.patch
+Patch12:	reen-array1-32bit.patch
+Patch13:	reen-points-size.patch
 URL:		https://freecad.org/
 BuildRequires:	Clipper2-devel >= 2.0
 BuildRequires:	Coin-devel >= 4.0.10
@@ -87,6 +89,7 @@ BuildRequires:	python3-lark
 BuildRequires:	python3-matplotlib
 BuildRequires:	python3-pivy
 BuildRequires:	python3-pivy-gui
+%{?with_tests:BuildRequires:	python3-ply}
 BuildRequires:	python3-pybind11
 BuildRequires:	qt6-build >= 6
 BuildRequires:	qt6-linguist >= 6
@@ -115,6 +118,8 @@ Requires:	python3-numpy
 Requires:	python3-packaging
 Requires:	python3-pivy
 Requires:	python3-pivy-gui
+# FEM result formulas and OpenSCAD CSG import
+Requires:	python3-ply
 # Assembly video export
 Suggests:	python3-av
 # BIM IFC import and export
@@ -177,6 +182,8 @@ GUI instancji FreeCAD-a tak, jak innych widżetów Qt.
 %patch -P9 -p1
 %patch -P10 -p1
 %patch -P11 -p1
+%patch -P12 -p1
+%patch -P13 -p1
 
 # don't force color diagnostics if output is not terminal
 %{__sed} -i -e 's/-fdiagnostics-color //' cMake/FreeCAD_Helpers/CompilerChecksAndSetups.cmake
