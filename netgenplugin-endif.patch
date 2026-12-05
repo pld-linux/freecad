@@ -1,0 +1,13 @@
+# code after #endif on the same line is dropped by the preprocessor, so the message check never ran
+--- a/src/3rdParty/salomesmesh/src/NETGENPlugin/NETGENPlugin_Mesher.cpp
++++ b/src/3rdParty/salomesmesh/src/NETGENPlugin/NETGENPlugin_Mesher.cpp
+@@ -2418,7 +2418,8 @@
+             << ": " << ex.DynamicType()->Name();
+ #else
+       << ": " << ex.ExceptionType();
+-#endif    if ( ex.GetMessageString() && strlen( ex.GetMessageString() ))
++#endif
++    if ( ex.GetMessageString() && strlen( ex.GetMessageString() ))
+       str << ": " << ex.GetMessageString();
+     return std::move(str);
+   }

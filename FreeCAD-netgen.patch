@@ -1,6 +1,6 @@
---- FreeCAD-1.1.3/src/3rdParty/salomesmesh/src/NETGENPlugin/NETGENPlugin_Mesher.cpp.orig	2026-07-25 06:56:12.000000000 +0200
-+++ FreeCAD-1.1.3/src/3rdParty/salomesmesh/src/NETGENPlugin/NETGENPlugin_Mesher.cpp	2026-09-25 20:09:55.515741854 +0200
-@@ -917,54 +917,54 @@ bool NETGENPlugin_Mesher::FillNgMesh(net
+--- a/src/3rdParty/salomesmesh/src/NETGENPlugin/NETGENPlugin_Mesher.cpp
++++ b/src/3rdParty/salomesmesh/src/NETGENPlugin/NETGENPlugin_Mesher.cpp
+@@ -924,54 +924,54 @@
            seg[0] = prevNgId;
            seg[1] = prevNgId = ngNodeId( p2.node, ngMesh, nodeNgIdMap );
            // node param on curve
@@ -82,7 +82,7 @@
                   << "\t is SEAM (reverse) of the previous. "
                   << " Other " << (helper.GetPeriodicIndex() & 1 ? "U" : "V")
                   << " = " << otherSeamParam << std::endl;
-@@ -973,11 +973,11 @@ bool NETGENPlugin_Mesher::FillNgMesh(net
+@@ -980,11 +980,11 @@
            else if ( fOri == TopAbs_INTERNAL )
            {
              swap (seg[0], seg[1]);
@@ -97,7 +97,7 @@
  #endif
            }
          }
-@@ -1254,7 +1254,7 @@ bool NETGENPlugin_Mesher::FixFaceMesh(co
+@@ -1261,7 +1261,7 @@
    for ( int iSeg = 1; iSeg <= ngMesh.GetNSeg(); ++iSeg )
    {
      const netgen::Segment& seg = ngMesh.LineSegment( iSeg );
@@ -106,7 +106,7 @@
        continue;
      Link link( seg[1], seg[0] ); // reverse!!!
      if ( !linkMap.Add( link ))
-@@ -1459,11 +1459,11 @@ void NETGENPlugin_Mesher::AddIntVertices
+@@ -1466,11 +1466,11 @@
        for (i = 1; i <= ngMesh.GetNSeg(); ++i)
        {
          netgen::Segment & seg = ngMesh.LineSegment(i);
@@ -120,7 +120,7 @@
            if ( ngIdLast == seg[ iEnd ] ) continue;
            dist2 = helper.ApplyIn2D(surf, uv[iEnd], vData.uv, gp_XY_Subtracted,0).SquareModulus();
            if ( dist2 < closeDist2 )
-@@ -1494,11 +1494,11 @@ void NETGENPlugin_Mesher::AddIntVertices
+@@ -1501,11 +1501,11 @@
        for (i = nbSegInit+1; i <= ngMesh.GetNSeg(); ++i)
        {
          netgen::Segment & seg = ngMesh.LineSegment(i);
@@ -134,7 +134,7 @@
            dist2 = helper.ApplyIn2D(surf, uv[iEnd], vData.uv, gp_XY_Subtracted,0).SquareModulus();
            if ( dist2 < closeDist2 )
              vData.ngIdClose = seg[ iEnd ], vData.uvClose = uv[iEnd], closeDist2 = dist2;
-@@ -1542,25 +1542,25 @@ void NETGENPlugin_Mesher::AddIntVertices
+@@ -1549,25 +1549,25 @@
        if ( segEnd1 > segEnd2 ) swap( segEnd1, segEnd2 ), swap( uvV, uvP );
        seg[0] = segEnd1;  // ng node id
        seg[1] = segEnd2;  // ng node id
@@ -172,7 +172,7 @@
        ngMesh.AddSegment (seg);
      }
  
-@@ -1930,16 +1930,16 @@ NETGENPlugin_Mesher::AddSegmentsToMesh(n
+@@ -1937,16 +1937,16 @@
  
        seg[0]     = ngID1;                // ng node id
        seg[1]     = ngID2;                // ng node id
@@ -194,7 +194,7 @@
  
          // find out edge id and node parameter on edge
          onVertex = ( pnt.normParam + 1e-10 > vertexNormPar );
-@@ -1956,9 +1956,9 @@ NETGENPlugin_Mesher::AddSegmentsToMesh(n
+@@ -1963,9 +1963,9 @@
            posID  = posShapeID;
            isInternalWire = ( edge.Orientation() == TopAbs_INTERNAL );
            // if ( onVertex ) // param on curve is different on each of two edges
@@ -206,7 +206,7 @@
        }
  
        ngMesh.AddSegment (seg);
-@@ -1979,8 +1979,8 @@ NETGENPlugin_Mesher::AddSegmentsToMesh(n
+@@ -1986,8 +1986,8 @@
        if ( isInternalWire )
        {
          swap (seg[0], seg[1]);
@@ -217,7 +217,7 @@
          ngMesh.AddSegment (seg);
        }
      } // loop on segments on a wire
-@@ -2013,19 +2013,19 @@ NETGENPlugin_Mesher::AddSegmentsToMesh(n
+@@ -2020,19 +2020,19 @@
          netgen::Segment& prevSeg = ngMesh.LineSegment( i-1 );
          if ( seg[0] == prevSeg[1] && seg[1] == prevSeg[0] )
          {
@@ -245,7 +245,7 @@
      }
      cout << "--END WIRE " << iW << std::endl;
  #endif
-@@ -2124,7 +2124,7 @@ int NETGENPlugin_Mesher::FillSMesh(const
+@@ -2131,7 +2131,7 @@
    {
      const netgen::Segment& seg = ngMesh.LineSegment(i);
      TopoDS_Edge aEdge;
@@ -254,7 +254,7 @@
      int nbp = 0;
      double param2 = 0;
      for (int j=0; j < 3; ++j)
-@@ -2138,11 +2138,11 @@ int NETGENPlugin_Mesher::FillSMesh(const
+@@ -2145,11 +2145,11 @@
        {
          if (aEdge.IsNull())
          {
@@ -268,7 +268,7 @@
          param2 += param;
        }
        else // middle point
-@@ -2848,8 +2848,8 @@ bool NETGENPlugin_Mesher::Compute()
+@@ -2858,8 +2858,8 @@
            for (int i = 1; i <= _ngMesh->GetNSeg(); i++)
            {
              netgen::Segment & seg = _ngMesh->LineSegment(i);
@@ -279,7 +279,7 @@
            }
            // add new segments to _ngMesh instead of excluded ones
            helper.SetSubShape( F );
-@@ -3069,7 +3069,7 @@ bool NETGENPlugin_Mesher::Compute()
+@@ -3079,7 +3079,7 @@
            for (int i = 1; i <= _ngMesh->GetNSeg(); ++i)
            {
              const netgen::Segment & seg = _ngMesh->LineSegment (i);
@@ -288,7 +288,7 @@
                _ngMesh->DeleteSegment( i );
            }
            _ngMesh->Compress();
-@@ -3358,7 +3358,7 @@ bool NETGENPlugin_Mesher::Evaluate(MapSh
+@@ -3368,7 +3368,7 @@
      const netgen::Segment& seg = ngMesh->LineSegment(i);
      Link link(seg[0], seg[1]);
      if ( !linkMap.Add( link )) continue;

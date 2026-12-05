@@ -1,12 +1,12 @@
 # Not applicable:
-# - BUILD_CLOUD (does not compile, removed upstream: https://github.com/FreeCAD/FreeCAD/pull/30651)
-# - BUILD_DRAWING, BUILD_JTREADER, BUILD_VR (modules absent from the tarball)
+# - BUILD_JTREADER (module absent from the tarball)
 # - BUILD_MATERIAL_EXTERNAL (API for external material databases; its only backend, the MaterialDB addon, is an unreleased 0.0.1 prototype)
 # - FREECAD_USE_EXTERNAL_KDL (lookup commented out upstream, bundled kdl is extended)
 # - FREECAD_USE_EXTERNAL_ONDSELSOLVER (FreeCAD-only submodule without releases of its own)
+# - FREECAD_USE_EXTERNAL_KDTREE (no libkdtree++ in PLD)
 # - FREECAD_USE_EXTERNAL_PYCXX (pkgconfig-only; PLD PyCXX ships no .pc, paths passed directly)
 # - OpenMPI (only for med built with MPI)
-# - USE_CUDA, USE_OPENCV (no build logic behind them)
+# - USE_CUDA (no build logic behind it)
 #
 # Conditional build:
 %bcond_without	pcl		# PCL-based reverse engineering features
@@ -17,25 +17,27 @@
 Summary:	A general purpose 3D CAD modeler
 Summary(pl.UTF-8):	Modeler CAD 3D ogólnego przeznaczenia
 Name:		FreeCAD
-Version:	1.1.4
-Release:	2
+Version:	26.3
+Release:	1
 License:	LGPL v2
 Group:		Applications/Engineering
 Source0:	https://github.com/FreeCAD/FreeCAD/releases/download/%{version}/freecad_source_%{version}.tar.gz
-# Source0-md5:	59bf65d8df3e999d340483d854cf4333
-Patch1:		external-E57Format.patch
-Patch2:		FreeCAD-netgen.patch
-Patch3:		test-lineformat.patch
-Patch4:		cam-offset-occ793.patch
+# Source0-md5:	878e9c74dacb193969202739e848906e
+Patch2:		%{name}-netgen.patch
 Patch5:		fileinfo-extension.patch
 Patch6:		unit-pow-round.patch
 Patch7:		fem-glyph-idtype.patch
+Patch8:		tests-standalone-setup.patch
+Patch9:		fileinfo-mkdir-race.patch
+Patch10:	netgenplugin-endif.patch
+Patch11:	bim-ifcopenshell-feature-api.patch
 URL:		https://freecad.org/
-BuildRequires:	Coin-devel
+BuildRequires:	Clipper2-devel >= 2.0
+BuildRequires:	Coin-devel >= 4.0.10
 # 7.8 cmake exports linked draco, FreeImage, freetype, tk, X11 by path/name; 7.9 exports only OCC and VTK targets
-BuildRequires:	OpenCASCADE-devel >= 7.9.3
-BuildRequires:	OpenGL-devel
+BuildRequires:	OpenCASCADE-devel >= 8.0.2
 BuildRequires:	OpenGL-GLU-devel
+BuildRequires:	OpenGL-devel
 # 7.1.x uses _Py_PackageContext, gone from Python 3.13 headers
 BuildRequires:	PyCXX >= 7.2.0
 BuildRequires:	Qt6Concurrent-devel >= 6
@@ -52,33 +54,34 @@ BuildRequires:	Qt6Xml-devel >= 6
 BuildRequires:	SoQt-devel
 # components: program_options regex thread date_time
 BuildRequires:	boost-devel >= 1:1.85.0
-BuildRequires:	boost-python-devel-common >= 1:1.85.0
-BuildRequires:	boost-python3-devel >= 1:1.85.0
 BuildRequires:	cmake >= 3.22.0
+BuildRequires:	cpptrace-devel
 BuildRequires:	desktop-file-utils
 BuildRequires:	eigen3 >= 3.4.0
+BuildRequires:	fontconfig-devel
 BuildRequires:	freetype-devel >= 2
 BuildRequires:	gcc-fortran
 %{?with_tests:BuildRequires:	gmock-devel}
 %{?with_tests:BuildRequires:	gtest-devel}
 BuildRequires:	hdf5-devel
 BuildRequires:	libE57Format-devel
-BuildRequires:	libfmt-devel
 # OpenMP >= 4.0
 BuildRequires:	libgomp-devel >= 6:5
 BuildRequires:	libicu-devel
 BuildRequires:	libspnav-devel
-BuildRequires:	libstdc++-devel >= 6:11.2
+BuildRequires:	libstdc++-devel >= 6:13.3
 BuildRequires:	med-devel
 # FreeCAD-netgen.patch uses Segment::EPGeomInfo() accessors, absent in 6.2.2404
 BuildRequires:	netgen-mesher-devel >= 6.2.2607
+BuildRequires:	nlohmann-json-devel
 # not needed at the moment
 #BuildRequires:	opencv-devel
 # 1.14.1-3 ships Modules/ that PCLConfig.cmake includes
-%{?with_pcl:BuildRequires:	pcl-devel >= 1.14.1-3}
+%{?with_pcl:BuildRequires:	pcl-devel >= 1.15.1-2}
 BuildRequires:	pkgconfig
 BuildRequires:	python3-PySide6 >= 6
 BuildRequires:	python3-devel >= 1:3.10
+BuildRequires:	python3-lark
 BuildRequires:	python3-matplotlib
 BuildRequires:	python3-pivy
 BuildRequires:	python3-pivy-gui
@@ -88,7 +91,7 @@ BuildRequires:	qt6-linguist >= 6
 BuildRequires:	rpm-build >= 4.6
 BuildRequires:	rpmbuild(macros) >= 2.047
 BuildRequires:	shiboken6 >= 6
-%{?with_system_smesh:BuildRequires:  smesh-devel >= 7.7.1}
+%{?with_system_smesh:BuildRequires:	smesh-devel >= 7.7.1}
 BuildRequires:	swig
 # 9.3.1-20 -devel pulls in the -devels vtk-config.cmake runs find_package() for
 BuildRequires:	vtk-devel >= 9.3.1-20
@@ -107,8 +110,13 @@ Requires:	python3-matplotlib
 # FEM Netgen mesher runs a python script importing netgen.occ/pyngcore/numpy
 Requires:	python3-netgen-mesher
 Requires:	python3-numpy
+Requires:	python3-packaging
 Requires:	python3-pivy
 Requires:	python3-pivy-gui
+# Assembly video export
+Suggests:	python3-av
+# BIM IFC import and export
+Suggests:	python3-ifcopenshell
 BuildRoot:	%{tmpdir}/%{name}-%{version}-root-%(id -u -n)
 
 %description
@@ -124,8 +132,8 @@ system.
 FreeCAD to mający otwarte źródła modeler CAD/MCAD/CAx/CAE/PLM 3D
 ogólnego przeznaczenia, przeznaczony bezpośrednio do inżynierii
 mechanicznej oraz projektowania wyrobów, ale nadający się także do
-szerszego zakresu prac inżynierskich, takich jak architektura czy
-inne specjalizacje. Jest to modeler parametryczny o modularnej
+szerszego zakresu prac inżynierskich, takich jak architektura czy inne
+specjalizacje. Jest to modeler parametryczny o modularnej
 architekturze programowej, ułatwiający dodawanie nowej funkcjonalności
 bez modyfikowania podstawowego systemu.
 
@@ -150,8 +158,8 @@ Requires:	%{name} = %{version}-%{release}
 Requires:	Qt6Designer >= 6
 
 %description -n Qt6Designer-plugin-%{name}
-FreeCAD plugin for Qt Designer that allows FreeCAD instances to
-be included in GUI designs just like any other Qt widget.
+FreeCAD plugin for Qt Designer that allows FreeCAD instances to be
+included in GUI designs just like any other Qt widget.
 
 %description -n Qt6Designer-plugin-%{name} -l pl.UTF-8
 Wtyczka FreeCAD do Qt Designera, pozwalająca na włączanie w projektach
@@ -159,13 +167,14 @@ GUI instancji FreeCAD-a tak, jak innych widżetów Qt.
 
 %prep
 %setup -q -c
-%patch -P1 -p1
 %patch -P2 -p1
-%patch -P3 -p1
-%patch -P4 -p1
 %patch -P5 -p1
 %patch -P6 -p1
 %patch -P7 -p1
+%patch -P8 -p1
+%patch -P9 -p1
+%patch -P10 -p1
+%patch -P11 -p1
 
 # don't force color diagnostics if output is not terminal
 %{__sed} -i -e 's/-fdiagnostics-color //' cMake/FreeCAD_Helpers/CompilerChecksAndSetups.cmake
@@ -182,15 +191,16 @@ GUI instancji FreeCAD-a tak, jak innych widżetów Qt.
 	-DCMAKE_INSTALL_LIBDIR=lib \
 	-DBUILD_DESIGNER_PLUGIN=ON \
 	-DBUILD_FEM_NETGEN=ON \
+	-DCMAKE_REQUIRE_FIND_PACKAGE_cpptrace=ON \
 	-DENABLE_DEVELOPER_TESTS=%{__ON_OFF tests} \
-	-DFREECAD_QT_MAJOR_VERSION=6 \
+	-DFREECAD_USE_EXTERNAL_CLIPPER2=ON \
+	-DFREECAD_USE_EXTERNAL_COIN_PIVY=ON \
 	-DFREECAD_USE_EXTERNAL_E57FORMAT=ON \
-	-DFREECAD_USE_EXTERNAL_GTEST=ON \
+	-DFREECAD_USE_EXTERNAL_JSON=ON \
 	-DFREECAD_USE_EXTERNAL_ZIPIOS=%{__ON_OFF system_zipios} \
 	-DFREECAD_USE_PCL=%{__ON_OFF pcl} \
 	-DPYCXX_INCLUDE_DIRS=%{py3_incdir} \
 	-DPYCXX_SOURCE_DIR=%{_datadir}/python%{py3_ver}/CXX \
-	-DQT_DEFAULT_MAJOR_VERSION=6 \
 %if %{with system_smesh}
 	-DFREECAD_USE_EXTERNAL_SMESH=ON \
 	-DSMESH_INCLUDE_DIR=%{_includedir}/smesh \
@@ -202,18 +212,17 @@ GUI instancji FreeCAD-a tak, jak innych widżetów Qt.
 # user config and caches go to $HOME
 export HOME=$(pwd)/build/tests-home
 export QT_QPA_PLATFORM=offscreen
-# FileInfoTest cases share one scratch dir, https://github.com/FreeCAD/FreeCAD/issues/28737
-ctest_exclude='FileInfoTest'
+ctest_exclude=
 %ifarch %{ix86}
 # exact floating point comparisons that x87 excess precision does not meet
-ctest_exclude="$ctest_exclude|^BaseQuantityLoc\.psi_|^Vector\.TestIsNormal$|^SMesh\.testMefisto$"
+ctest_exclude='^BaseQuantityLoc\.psi_|^Vector\.TestIsNormal$|^SMesh\.testMefisto$'
 %endif
 %ifarch x32
 # shiboken6 segfaults in PyStaticMethod_New when these tests start PySide
-ctest_exclude="$ctest_exclude|^(Assistant|CameraPrecalculatedQuaternions|CameraRotation|StyleParametersApplicationTest)\.|^(DlgVersionMigrator|QuantitySpinBox)_Tests_run$"
+ctest_exclude='^(Assistant|CameraPrecalculatedQuaternions|CameraRotation|StyleParametersApplicationTest)\.|^(DlgVersionMigrator|QuantitySpinBox)_Tests_run$'
 %endif
-ctest --test-dir build --output-on-failure %{?_smp_mflags} -E "$ctest_exclude"
-ctest --test-dir build --output-on-failure -R FileInfoTest
+# serial: test processes share $HOME and some (CrashReporter) delete user dirs others use
+ctest --test-dir build --output-on-failure ${ctest_exclude:+-E "$ctest_exclude"}
 %ifnarch %{ix86}
 # CAM Adaptive does not converge with x87 math, TestPathAdaptive loops for hours
 build/bin/FreeCADCmd -t 0

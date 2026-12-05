@@ -1,8 +1,8 @@
 # extension()/completeExtension() searched the whole path, so a dot in a directory name
 # (e.g. /tmp/B.xyz/target) yielded a bogus extension for files without one
---- a/src/Base/FileInfo.cpp	2026-09-28 23:42:16.837030524 +0200
-+++ b/src/Base/FileInfo.cpp	2026-09-28 23:42:16.911231473 +0200
-@@ -258,20 +258,22 @@
+--- a/src/Base/FileInfo.cpp
++++ b/src/Base/FileInfo.cpp
+@@ -248,20 +248,22 @@
  
  std::string FileInfo::extension() const
  {

@@ -1,0 +1,18 @@
+# exists() then create_directories() races with a concurrent creator and reports failure
+--- a/src/Base/FileInfo.cpp
++++ b/src/Base/FileInfo.cpp
+@@ -530,11 +530,9 @@
+ {
+     try {
+         fs::path path(stringToPath(FileName));
+-        if (fs::exists(path)) {
+-            return true;
+-        }
+-
+-        return fs::create_directories(path);
++        // false from create_directories also means another process created it first
++        fs::create_directories(path);
++        return fs::is_directory(path);
+     }
+     catch (const fs::filesystem_error&) {
+         return false;

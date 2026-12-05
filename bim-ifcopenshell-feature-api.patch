@@ -1,0 +1,90 @@
+# ifcopenshell 0.8.1 removed the void API (replaced by feature) and versions like 0.9.0.post1 broke the int() parse
+--- a/src/Mod/BIM/nativeifc/ifc_tools.py
++++ b/src/Mod/BIM/nativeifc/ifc_tools.py
+@@ -21,6 +21,7 @@
+ 
+ """This is the main NativeIFC module"""
+ 
++import importlib.util
+ import os
+ 
+ from PySide import QtCore
+@@ -266,6 +267,23 @@
+     return result
+ 
+ 
++def api_add_opening(ifcfile, opening, element):
++    """Voids element with opening, with the API of any IfcOpenShell version"""
++
++    # ifcopenshell 0.8.1 replaced the void API with the feature API
++    if importlib.util.find_spec("ifcopenshell.api.feature"):
++        return api_run("feature.add_feature", ifcfile, feature=opening, element=element)
++    return api_run("void.add_opening", ifcfile, opening=opening, element=element)
++
++
++def api_add_filling(ifcfile, opening, element):
++    """Fills opening with element, with the API of any IfcOpenShell version"""
++
++    if importlib.util.find_spec("ifcopenshell.api.feature"):
++        return api_run("feature.add_filling", ifcfile, opening=opening, element=element)
++    return api_run("void.add_filling", ifcfile, opening=opening, element=element)
++
++
+ def create_object(ifcentity, document, ifcfile, shapemode=0, objecttype=None):
+     """Creates a FreeCAD object from an IFC entity"""
+ 
+@@ -1523,12 +1541,7 @@
+                 # older version of IfcOpenShell
+                 uprel = api_run("spatial.unassign_container", ifcfile, product=element)
+         if element.is_a("IfcOpeningElement"):
+-            uprel = api_run(
+-                "void.add_opening",
+-                ifcfile,
+-                opening=element,
+-                element=parent_element,
+-            )
++            uprel = api_add_opening(ifcfile, opening=element, element=parent_element)
+         else:
+             try:
+                 uprel = api_run(
+@@ -1559,8 +1572,8 @@
+                 old_obj.Document.removeObject(tempobj.Name)
+                 if tempface:
+                     old_obj.Document.removeObject(tempface.Name)
+-                api_run("void.add_opening", ifcfile, opening=opening, element=parent_element)
+-                api_run("void.add_filling", ifcfile, opening=opening, element=element)
++                api_add_opening(ifcfile, opening=opening, element=parent_element)
++                api_add_filling(ifcfile, opening=opening, element=element)
+         # windows must also be part of a spatial container
+         try:
+             api_run("spatial.unassign_container", ifcfile, products=[element])
+@@ -1605,7 +1618,7 @@
+     elif (parent_element.is_a("IfcElement") and element.is_a("IfcOpeningElement")) or (
+         mode == "opening"
+     ):
+-        uprel = api_run("void.add_opening", ifcfile, opening=element, element=parent_element)
++        uprel = api_add_opening(ifcfile, opening=element, element=parent_element)
+     # case 3: element aggregated inside other element
+     elif element.is_a("IfcProduct"):
+         try:
+--- a/src/Mod/BIM/bimcommands/BimSetup.py
++++ b/src/Mod/BIM/bimcommands/BimSetup.py
+@@ -607,11 +607,13 @@
+             except:
+                 ifcok = False
+             else:
+-                ifcok = False
+-                v = [int(i) for i in ifcopenshell.version.split(".")]
+-                if v[0] < 1:
+-                    if v[1] > 6:
+-                        ifcok = True
++                from packaging.version import InvalidVersion, Version
++
++                # PEP 440 versions such as 0.9.0.post1 are not plain dotted integers
++                try:
++                    ifcok = Version("0.7") <= Version(ifcopenshell.version) < Version("1")
++                except InvalidVersion:
++                    ifcok = False
+         if not ifcok:
+             # ifcopenshell not installed
+             import json
