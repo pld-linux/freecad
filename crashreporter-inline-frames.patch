@@ -1,0 +1,29 @@
+# cpptrace leaves inlined frames without an address; report the address of the frame they were inlined into
+--- a/src/Base/CrashReporter/Reader.cpp
++++ b/src/Base/CrashReporter/Reader.cpp
+@@ -247,12 +247,21 @@
+ 
+         const auto [frames] = objectTrace.resolve();  // This call does the actual resolution
+         parsedReport.stackFrames.reserve(frames.size());
+-        for (const auto& frame : frames) {
++        for (std::size_t i = 0; i < frames.size(); ++i) {
++            const auto& frame = frames[i];
++            // cpptrace reports an inlined call with no address; it runs at the pc of the next
++            // non-inline frame, the function it was inlined into
++            std::size_t physical = i;
++            while (frames[physical].is_inline && physical + 1 < frames.size()) {
++                ++physical;
++            }
++            const auto& addressFrame = frames[physical];
++
+             ParsedFrame parsedFrame;
+-            parsedFrame.rawAddress = frame.raw_address;
+-            parsedFrame.moduleOffset = frame.object_address;
++            parsedFrame.rawAddress = addressFrame.raw_address;
++            parsedFrame.moduleOffset = addressFrame.object_address;
+ 
+-            const std::string& objectPath = modulePathMap[frame.raw_address];
++            const std::string& objectPath = modulePathMap[addressFrame.raw_address];
+ 
+             // To avoid any PII in the backtrace, only include the filename, not the full path:
+             parsedFrame.modulePath = FileInfo(objectPath).fileName();

@@ -1,0 +1,24 @@
+# base + 32767 wraps for objects in the last 32 KiB of a 32-bit address space (x32/i686 stack), rejecting valid properties
+--- a/src/App/PropertyContainer.h
++++ b/src/App/PropertyContainer.h
+@@ -25,6 +25,7 @@
+ 
+ #pragma once
+ 
++#include <cstdint>
+ #include <map>
+ #include <vector>
+ #include <string>
+@@ -144,9 +145,9 @@
+        * @return The offset to the property relative to the base offset.
+        */
+       short int getOffsetTo(const App::Property* prop) const {
+-            auto *pt = (const char*)prop;
+-            auto *base = (const char *)m_container;
+-            if(pt<base || pt>base+std::numeric_limits<short>::max())
++            const auto pt = reinterpret_cast<std::uintptr_t>(prop);
++            const auto base = reinterpret_cast<std::uintptr_t>(m_container);
++            if(pt<base || pt-base>static_cast<std::uintptr_t>(std::numeric_limits<short>::max()))
+                 return -1;
+             return (short) (pt-base);
+       }
